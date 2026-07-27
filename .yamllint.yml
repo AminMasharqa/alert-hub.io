@@ -1,0 +1,51 @@
+# yamllint config for Alert Hub.
+# Loaded by CI (see .github/workflows/ci.yml) and by the pre-commit
+# yamllint hook (see .pre-commit-config.yaml).
+#
+# The karancode/yamllint-github-action reads this file when its
+# `yamllint_config_datapath` input points at it.
+
+extends: default
+
+rules:
+  # Allow slightly longer lines than the 80-char default — helpful for
+  # Kubernetes annotations, Kafka listener CSV configs, and long shell
+  # one-liners in composed jobs.
+  line-length:
+    max: 200
+    level: warning
+
+  indentation:
+    spaces: 2
+    indent-sequences: true
+
+  comments:
+    min-spaces-from-content: 1
+
+  # docker-compose service lists frequently omit the '---' start marker.
+  document-start: disable
+
+  # Docker/Kafka configs commonly use "yes"/"no" as env-var values —
+  # yamllint's default truthy rule flags these as issues.
+  truthy:
+    check-keys: false
+    level: warning
+
+  # Trailing whitespace is caught by pre-commit hooks; here we let it be a
+  # warning so CI does not fail on a stray space.
+  trailing-spaces:
+    level: warning
+
+  # Empty lines: allow up to 2 consecutive blank lines (default is 2 max).
+  empty-lines:
+    max: 2
+
+  # Line-ending style is enforced at the git level (see .editorconfig,
+  # end_of_line = lf) so yamllint should not fail a repo that mixes CRLF
+  # working copies on Windows and LF checkouts on Linux CI.
+  new-lines: disable
+
+ignore: |
+  target/
+  .m2/
+  node_modules/

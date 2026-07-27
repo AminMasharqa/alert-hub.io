@@ -41,14 +41,13 @@ jobs:
       - name: yamllint
         uses: karancode/yamllint-github-action@master
         with:
-          yamllint_config_datapath: |
-            extends: default
-            rules:
-              line-length: {max: 200}
-              indentation: {spaces: 2}
-              comments: {min-spaces-from-content: 1}
-              document-start: disable
-              truthy: disable
+          # Path to the committed config; do NOT inline the config here —
+          # the action expects a file path, not YAML content. Passing raw
+          # config content triggers:
+          #   TypeError: argument of type 'NoneType' is not iterable
+          yamllint_config_datapath: .yamllint.yml
+          yamllint_strict: false        # our config already sets levels per rule
+          yamllint_comment: false
 
       - name: Enforce Conventional Commits on PR title
         if: github.event_name == 'pull_request'
