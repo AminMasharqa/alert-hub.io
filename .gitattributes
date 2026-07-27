@@ -1,0 +1,65 @@
+# Alert Hub — .gitattributes.
+# Normalises line endings across Windows / macOS / Linux so CI (ubuntu-latest)
+# and local dev see identical file bytes. Complements .editorconfig which
+# handles editor-side behavior.
+#
+# See: https://git-scm.com/docs/gitattributes
+
+# Default: treat every file as text and normalise EOL to LF in the repo.
+# The working copy on Windows still uses CRLF because of core.autocrlf=true;
+# on Linux/macOS it stays LF.
+*                text=auto eol=lf
+
+# --- Explicitly text (belt-and-braces) ---
+*.java          text eol=lf diff=java
+*.xml           text eol=lf
+*.yml           text eol=lf
+*.yaml          text eol=lf
+*.json          text eol=lf
+*.md            text eol=lf
+*.sql           text eol=lf
+*.sh            text eol=lf
+*.py            text eol=lf
+*.properties    text eol=lf
+*.toml          text eol=lf
+*.js            text eol=lf
+*.ts            text eol=lf
+*.html          text eol=lf
+*.css           text eol=lf
+*.txt           text eol=lf
+Dockerfile      text eol=lf
+Dockerfile.*    text eol=lf
+Makefile        text eol=lf
+*.gitignore     text eol=lf
+*.gitattributes text eol=lf
+*.editorconfig  text eol=lf
+
+# --- Windows-specific (CRLF preserved) ---
+*.bat           text eol=crlf
+*.cmd           text eol=crlf
+*.ps1           text eol=crlf
+
+# --- Binary (never touched by git's EOL machinery) ---
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary
+*.pdf           binary
+*.zip           binary
+*.tar           binary
+*.gz            binary
+*.jar           binary
+*.war           binary
+*.class         binary
+*.p12           binary
+*.jks           binary
+*.keystore      binary
+
+# --- Diff hints ---
+*.pom           diff=xml
+pom.xml         diff=xml
+
+# --- Linguist overrides (GitHub language stats) ---
+docs/**         linguist-documentation
+ARCHITECTURE.md linguist-documentation
