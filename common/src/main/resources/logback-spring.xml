@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Shared Logback configuration for every Alert Hub service.
+    Per ARCHITECTURE.md §4.3.3.
+
+    - CONSOLE for kubectl logs / local dev
+    - ASYNC_KAFKA for the central log sink (Logger service reads alerthub.logs)
+      * neverBlock=true: dropping a log event is preferable to back-pressuring
+        the request thread when Kafka is slow or unavailable.
+    - org.apache.kafka pinned to WARN: prevents a log feedback loop
+      (Kafka producer logging DEBUG through a Kafka appender).
+-->
+<configuration>
+
+    <springProperty scope="context" name="serviceName"    source="spring.application.name"/>
+    <springProperty scope="context" name="kafkaBootstrap" source="spring.kafka.bootstrap-servers" defaultValue="localhost:9092"/>
+
+    <appender name="CONSOLE" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{ISO8601} %-5level [%X{traceId:-},%X{actionId:-}] %logger{36} - %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="KAFKA" class="com.alerthub.common.logging.KafkaLogAppender">
+        <topic>alerthub.logs</topic>
+        <bootstrapServers>${kafkaBootstrap}</bootstrapServers>
+        <serviceName>${serviceName}</serviceName>
+        <includeMdc>true</includeMdc>
+        <includeStackTrace>true</includeStackTrace>
+    </appender>
+
+    <appender name="ASYNC_KAFKA" class="ch.qos.logback.classic.AsyncAppender">
+        <queueSize>8192</queueSize>
+        <discardingThreshold>0</discardingThreshold>
+        <neverBlock>true</neverBlock>
+        <appender-ref ref="KAFKA"/>
+    </appender>
+
+    <root level="INFO">
+        <appender-ref ref="CONSOLE"/>
+        <appender-ref ref="ASYNC_KAFKA"/>
+    </root>
+
+    <logger name="com.alerthub"     level="DEBUG"/>
+    <logger name="org.apache.kafka" level="WARN"/>
+
+</configuration>
