@@ -3,9 +3,9 @@
 > **Update this file at the end of every session.** Check off completed items, add new ones as you discover them.
 > Companion docs: `ROADMAP.md` (plan), `HANDOFF.md` (session context), `AGENT_RULES.md` (rules).
 
-**Current phase:** `Phase 0 — Bootstrap` (not started)
+**Current phase:** `Phase 0 — Bootstrap` (in progress)
 **Current tag on `main`:** none
-**Last updated:** 2026-07-27 (initial creation)
+**Last updated:** 2026-07-27 (repo bootstrap done, initial commit `226ac44` pushed to `origin/main`)
 
 ---
 
@@ -29,15 +29,16 @@ _(Deviations from `ARCHITECTURE.md` or `ROADMAP.md`. Any new ADR belongs here pl
 ## Phase 0 — Bootstrap
 _See `docs/phases/phase-00-bootstrap.md`._
 
-- [ ] `git init`, `main` branch created, initial `.gitignore` + `LICENSE` + `README.md`
-- [ ] Remote created on GitHub, `main` pushed
-- [ ] Branch protection on `main` (require PR, require green CI, no direct push)
-- [ ] `CODEOWNERS`, `CONTRIBUTING.md`, PR template, issue templates
-- [ ] `.editorconfig`, pre-commit config (`detect-secrets`, whitespace, checkstyle)
+- [x] `git init`, `main` branch created, initial `.gitignore` + `LICENSE` + `README.md` (commit `226ac44`)
+- [x] Remote created on GitHub, `main` pushed (`origin/main` tracking)
+- [x] `CODEOWNERS`, `CONTRIBUTING.md`, `.editorconfig`
+- [ ] Branch protection on `main` (require PR, require green CI, no direct push) — manual, via GitHub UI
+- [ ] PR template + issue templates (`.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/*`)
+- [ ] pre-commit config (`detect-secrets`, whitespace, checkstyle)
 - [ ] Parent Maven POM (`pom.xml`) with modules stub + BOM (Spring Boot 3.3.x, Spring Cloud 2023.0.x)
 - [ ] `common` module: `ApiErrorResponse`, `AlertHubException`, `GlobalExceptionHandler`, `OpenApiConfig`, `JwtAuthenticationFilter`, `JwtVerifier`, `KafkaLogAppender`, shared DTOs
 - [ ] `services/` folder skeleton with 10 subdirectories (empty for now)
-- [ ] `docker-compose.dev.yml` for local infra (MySQL, MongoDB, Kafka, Zookeeper/KRaft, MailHog)
+- [ ] `docker-compose.dev.yml` for local infra (MySQL, MongoDB, Kafka KRaft, MailHog)
 - [ ] GitHub Actions workflows (`ci.yml`) covering stages 1–6 of §5.4.4
 - [ ] `docs/api-docs/` folder created for committed OpenAPI YAMLs
 - [ ] Tag `v0.0.0` created

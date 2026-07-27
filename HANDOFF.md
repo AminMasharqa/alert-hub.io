@@ -10,10 +10,10 @@
 | Field | Value |
 |---|---|
 | Date of last update | 2026-07-27 |
-| Active phase | **Phase 0 — Bootstrap** (not started) |
-| Active branch | `main` (repo not yet initialised) |
+| Active phase | **Phase 0 — Bootstrap** (in progress — 1 of ~8 items done) |
+| Active branch | `main` (initial commit pushed to `origin/main`) |
 | Latest tag | none |
-| Last green build | none |
+| Last green build | n/a (no Maven build yet) |
 | Blockers | none |
 
 ## Project coordinates
@@ -30,44 +30,43 @@
 
 ## Last session — what was done
 
-**Session 1 — 2026-07-27 (initial planning session)**
+**Session 1 — 2026-07-27 (planning + repo bootstrap)**
 
 - Read `ARCHITECTURE.md` in full.
-- Created the development tracking scaffolding:
-  - `AGENT_RULES.md` — process rules, git workflow, testing gates.
-  - `ROADMAP.md` — 10 phases with dependencies and tags.
-  - `PROGRESS.md` — checklist per phase, current status.
-  - `HANDOFF.md` — this file.
-  - `docs/phases/README.md` + `phase-00-bootstrap.md` … `phase-10-e2e-docs.md`.
+- Created development tracking scaffolding: `AGENT_RULES.md`, `ROADMAP.md`, `PROGRESS.md`, `HANDOFF.md`, `docs/phases/README.md` + 11 phase specs.
+- Confirmed project coordinates (GitHub: `AminMasharqa/alert-hub.io`, Docker Hub: `aminmasharqa`).
+- Started Phase 0:
+  - Created repo hygiene files: `.gitignore`, `.editorconfig`, `LICENSE` (MIT, © 2026 Amin Masharqa — swap freely), `README.md`, `CONTRIBUTING.md`, `CODEOWNERS`.
+  - `git init -b main`, staged 23 files, committed as `226ac44` (`chore: initial repo scaffolding — architecture, plan, rules`).
+  - Added remote `origin` → `https://github.com/AminMasharqa/alert-hub.io.git`.
+  - Pushed: `main` set up to track `origin/main`. ✅
 
-No code written. No commits made (repo is not yet a git repo).
+Working tree clean. No Maven build yet (Phase 0 continues).
 
 ---
 
 ## Next actions — do these first, in order
 
-**Coordinates are known** (see Project coordinates block above). Next session may start Phase 0 immediately.
+Continue Phase 0. Open `docs/phases/phase-00-bootstrap.md` and pick up at step 0.2.
 
-1. **Start Phase 0.** Open `docs/phases/phase-00-bootstrap.md` and work top to bottom.
-2. **Repo init + first push** (Phase 0.1 + 0.7 combined):
-   ```bash
-   cd /c/dev/alert-hub
-   git init -b main
-   # create .gitignore, LICENSE, README.md, CONTRIBUTING.md first (Phase 0.1)
-   git add .
-   git commit -m "chore: initial repo scaffolding
+1. **Enable branch protection on GitHub (manual, one-time — user action).**
+   - Go to `https://github.com/AminMasharqa/alert-hub.io/settings/branches`.
+   - Add rule for `main`: require PR before merging, require status checks (add CI checks once workflow exists in step 5), require linear history, do not allow force pushes / deletions.
+   - `CODEOWNERS` is already in the repo; enable "Require review from Code Owners".
+2. **Parent `pom.xml`** (Phase 0.2) — multi-module, `<packaging>pom</packaging>`, Java 21 enforcer, Spring Boot 3.3.x BOM, Spring Cloud 2023.0.x BOM, springdoc 2.6.0, Testcontainers BOM, JaCoCo with 85%/80% gate on `**/service/**`, Checkstyle + SpotBugs.
+3. **`common/` module** (Phase 0.3) — copy classes verbatim from `ARCHITECTURE.md`:
+   - §5.3: `ApiErrorResponse`, `AlertHubException`, `GlobalExceptionHandler`
+   - §5.1: `OpenApiConfig`
+   - §3.3.4: `JwtAuthenticationFilter` + a `JwtVerifier` interface
+   - §4.3.4: `KafkaLogAppender`
+   - §4.3.3: `logback-spring.xml`
+4. **`docker-compose.dev.yml`** (Phase 0.4) — MySQL 8.0 (creates the four `alerthub_*` databases), MongoDB 7.0, Kafka 3.7 (KRaft, single node), MailHog.
+5. **CI workflow** `.github/workflows/ci.yml` (Phase 0.5) — jobs: compile, unit, static (Checkstyle+SpotBugs+OWASP dep-check), slice+contract, integration, openapi-drift.
+6. **Pre-commit** `.pre-commit-config.yaml` (Phase 0.6) — detect-secrets, whitespace hooks, Checkstyle fast subset.
+7. **Service stubs** — 10 empty `services/<name>/pom.xml` modules so the parent build resolves.
+8. **Tag** `v0.0.0` once CI is green on `main` (Phase 0.8).
 
-   Refs: docs/phases/phase-00-bootstrap.md"
-   git remote add origin https://github.com/AminMasharqa/alert-hub.io.git
-   git push -u origin main
-   ```
-   (User has provided the remote already — no need to ask.)
-3. On GitHub, enable branch protection on `main` (require PR, require green CI, no direct push, linear history). Add `CODEOWNERS`.
-4. Draft the parent `pom.xml` — modules list may be stubs at first.
-5. Create the `common/` module with `AlertHubException`, `ApiErrorResponse`, `GlobalExceptionHandler`, `OpenApiConfig`, `JwtAuthenticationFilter`, `KafkaLogAppender` (all source in `ARCHITECTURE.md` §5.3, §3.3.4, §4.3.4).
-6. Create `docker-compose.dev.yml` with MySQL 8, MongoDB 7, Kafka (KRaft), MailHog.
-7. Add GitHub Actions `.github/workflows/ci.yml` covering §5.4.4 stages 1–6.
-8. Once CI green on `main`: tag `v0.0.0` and push.
+**Workflow reminder:** for each of the above, work on a `feat/phase-00-<slug>` branch and open a PR back into `main`. First commit already went direct to `main` only because there was no repo yet — from now on everything is PR-based per `AGENT_RULES.md §4`.
 
 ---
 
