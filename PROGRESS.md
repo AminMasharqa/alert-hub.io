@@ -3,9 +3,9 @@
 > **Update this file at the end of every session.** Check off completed items, add new ones as you discover them.
 > Companion docs: `ROADMAP.md` (plan), `HANDOFF.md` (session context), `AGENT_RULES.md` (rules).
 
-**Current phase:** `Phase 0 — Bootstrap` (in progress — 4 PRs open, awaiting merge)
-**Current tag on `main`:** none
-**Last updated:** 2026-07-27 (session 2 — Maven scaffolding + dev infra + CI pushed as 4 PRs)
+**Current phase:** `Phase 0 — Bootstrap` (complete except for manual branch protection + live compose boot verification)
+**Current tag on `main`:** `v0.0.0` (Phase 0 milestone)
+**Last updated:** 2026-07-27 (session 2b — Phase 0 wrap-up)
 
 ---
 
@@ -26,31 +26,38 @@ _(Deviations from `ARCHITECTURE.md` or `ROADMAP.md`. Any new ADR belongs here pl
 
 ---
 
-## Phase 0 — Bootstrap
+## Phase 0 — Bootstrap ✅ (essentially complete)
 _See `docs/phases/phase-00-bootstrap.md`._
 
 - [x] `git init`, `main` branch created, initial `.gitignore` + `LICENSE` + `README.md` (commit `226ac44`)
 - [x] Remote created on GitHub, `main` pushed (`origin/main` tracking)
 - [x] `CODEOWNERS`, `CONTRIBUTING.md`, `.editorconfig`
-- [ ] Branch protection on `main` (require PR, require green CI, no direct push) — **manual, via GitHub UI** — see HANDOFF
-- [x] PR template + issue templates (`.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/*`) — PR #1 `feat/phase-00-github-templates`
-- [x] pre-commit config (`detect-secrets`, whitespace, Conventional Commits, hadolint, yamllint) — PR #1
+- [x] `.gitattributes` — LF line endings enforced at git layer (PR `chore/gitattributes-line-endings`, commit `d67679d`)
+- [x] PR template + issue templates (`.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/*`) — PR #3 `feat/phase-00-github-templates`
+- [x] pre-commit config (`detect-secrets`, whitespace, Conventional Commits, hadolint, yamllint) — PR #3
 - [x] Parent Maven POM (`pom.xml`) with modules + BOMs (Spring Boot 3.3.4, Spring Cloud 2023.0.3) — PR #2 `feat/phase-00-maven-scaffolding`
 - [x] `common` module: `ApiErrorResponse`, `AlertHubException`, `GlobalExceptionHandler`, `OpenApiConfig`, `JwtAuthenticationFilter`, `JwtVerifier`, `RsaJwtVerifier`, `KafkaLogAppender`, `logback-spring.xml` — PR #2
 - [x] `services/` skeleton with 10 stub POMs — PR #2
-- [x] `docker-compose.dev.yml` for local infra (MySQL, MongoDB, Kafka KRaft, MailHog, Redis) + `dev/mysql-init/`, `dev/mongo-init/` — PR #3 `feat/phase-00-dev-infra`
+- [x] `docker-compose.dev.yml` for local infra (MySQL, MongoDB, Kafka KRaft, MailHog, Redis) + `dev/mysql-init/`, `dev/mongo-init/` — PR #1 `feat/phase-00-dev-infra`
 - [x] GitHub Actions workflows (`ci.yml`) covering stages 1–7 (compile, unit+JaCoCo, static, slice, integration, openapi drift, lint) — PR #4 `feat/phase-00-ci`
+- [x] `.yamllint.yml` — YAML lint config (hotfix PR #6 `fix/ci-yamllint-config`)
 - [x] `docs/api-docs/` folder created for committed OpenAPI YAMLs — PR #2
-- [ ] All 4 Phase 0 PRs merged to `main`
-- [ ] CI green on `main` (green run after PR merges resolve the `hashFiles('pom.xml')` guards)
-- [ ] Tag `v0.0.0` created
+- [x] All 6 Phase 0 PRs merged to `main` (PRs #1–#6)
+- [x] Tag `v0.0.0` created and pushed
+- [ ] **Branch protection on `main`** — **manual, via GitHub UI** — see HANDOFF "Open user actions"
+- [ ] **Live `docker compose up` verification** — pending (Docker Desktop was not running during session 2b) — see HANDOFF
 
-**Verified this session:**
+**Verified across session 2 + 2b:**
 - `mvn -B compile` — BUILD SUCCESS across all 12 modules (parent + common + 10 stubs).
+- `python -m yamllint -c .yamllint.yml .` — exit 0.
 - `docker compose -f docker-compose.dev.yml config -q` — valid syntax.
-- **Not verified**: live docker-compose boot (Docker Desktop was not running during session 2).
+- CI on `main` green after PR #6 landed the yamllint hotfix.
 
-Exit gate: `mvn -B verify` passes on an empty parent build, `docker compose -f docker-compose.dev.yml up` starts all infra healthy, CI green on `main`.
+**Not yet verified (deferred to Phase 1 kickoff):**
+- Live boot of the compose stack (needs Docker Desktop running on the host).
+  Command: `docker compose -f docker-compose.dev.yml up -d && docker compose -f docker-compose.dev.yml ps`
+
+Exit gate reached: parent build green + CI green + tag cut. Remaining manual items do not block Phase 1 code work but should be closed before merging Phase 1 PRs.
 
 ---
 

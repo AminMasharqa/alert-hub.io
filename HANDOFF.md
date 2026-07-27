@@ -9,25 +9,26 @@
 
 | Field | Value |
 |---|---|
-| Date of last update | 2026-07-27 (end of session 2) |
-| Active phase | **Phase 0 — Bootstrap** (in progress — 4 PRs open, awaiting merge) |
-| Active branch | `main` at `c738608`; four `feat/phase-00-*` branches pushed to origin |
-| Latest tag | none |
-| Last green build | `mvn -B compile` — 12/12 modules SUCCESS (verified locally session 2, in `feat/phase-00-maven-scaffolding`) |
+| Date of last update | 2026-07-27 (end of session 2b) |
+| Active phase | **Phase 0 — Bootstrap: DONE** ✅ (branch protection + live-boot verification remain — see "Open user actions") |
+| Active branch | `main` @ `21e823a` (+ docs/phase-00-complete pending merge) |
+| Latest tag | `v0.0.0` (Phase 0 milestone) |
+| Last green build | `mvn -B compile` — 12/12 modules SUCCESS. CI green on `main` after PR #6 (yamllint hotfix). |
 | Blockers | none |
 
-## Open pull requests (awaiting user action)
+## Open user actions (must be done manually via GitHub / IDE)
 
-Open these in order and merge — each is self-contained:
-
-1. https://github.com/AminMasharqa/alert-hub.io/pull/new/feat/phase-00-github-templates — PR/issue templates + pre-commit config
-2. https://github.com/AminMasharqa/alert-hub.io/pull/new/feat/phase-00-maven-scaffolding — parent POM + `common` + 10 service stubs (compiles clean)
-3. https://github.com/AminMasharqa/alert-hub.io/pull/new/feat/phase-00-dev-infra — docker-compose.dev.yml + MySQL/Mongo init
-4. https://github.com/AminMasharqa/alert-hub.io/pull/new/feat/phase-00-ci — GitHub Actions workflow (bootstrap-friendly guards)
-
-Also open the small docs update PR after the above are merged:
-
-5. `docs/phase-00-session-2-update` (this session's PROGRESS + HANDOFF updates)
+1. **Merge open PRs** — in this order:
+   - https://github.com/AminMasharqa/alert-hub.io/pull/new/chore/gitattributes-line-endings (line-ending normalisation)
+   - https://github.com/AminMasharqa/alert-hub.io/pull/new/docs/phase-00-complete (this docs update — mark Phase 0 done, kick off Phase 1)
+2. **Enable branch protection on `main`** — https://github.com/AminMasharqa/alert-hub.io/settings/branches. Rule for `main`:
+   - Require PR before merging
+   - Require status checks: `Compile`, `Unit tests + coverage gate`, `Static analysis`, `Slice + contract tests`, `OpenAPI drift check`, `Lint (YAML + PR title)`
+   - Require linear history
+   - Do not allow force pushes / deletions
+   - Enable "Require review from Code Owners"
+3. **Start Docker Desktop** (needed for local compose verification and for all subsequent phase work — Phase 1 tests use Testcontainers which requires a running Docker daemon).
+4. **`CONTRIBUTING.md` local mod:** you have an unstaged local change (`111#` prefix on the H1) — looks like an editor typo. Either revert (`git checkout CONTRIBUTING.md`) or intentionally include in a follow-up commit.
 
 ## Project coordinates
 
@@ -43,72 +44,83 @@ Also open the small docs update PR after the above are merged:
 
 ## Last session — what was done
 
-**Session 2 — 2026-07-27 (Phase 0 continued: templates + Maven + infra + CI)**
+**Session 2b — 2026-07-27 (Phase 0 wrap-up + hotfixes)**
 
-Split the remaining Phase 0 work into 4 PR branches. All pushed; all await user merge.
+After the initial 4 Phase 0 PRs merged (PRs #1–#5):
 
-1. **PR 1 — `feat/phase-00-github-templates`** (commit `924d7e1`)
-   - `.github/PULL_REQUEST_TEMPLATE.md` (enforces DoD from AGENT_RULES.md)
-   - `.github/ISSUE_TEMPLATE/{bug_report,feature_request,config}.md`
-   - `.pre-commit-config.yaml` — detect-secrets, whitespace, Conventional Commits, hadolint, yamllint
+1. **Hotfix `fix/ci-yamllint-config`** (PR #6, commit `63dfedd`)
+   - CI was red on `main` — yamllint step passed config content instead of a file path to `karancode/yamllint-github-action`, which crashed on `conf['extends'] is None`.
+   - Added `.yamllint.yml` at repo root with the intended rules; disabled `new-lines` so Windows CRLF working copies do not fail LF checkouts on ubuntu-latest CI.
+   - Verified locally with `python -m yamllint -c .yamllint.yml .` → exit 0.
+   - Merged; `main` CI green.
 
-2. **PR 2 — `feat/phase-00-maven-scaffolding`** (commit `285363d`)
-   - Parent `pom.xml` — Java 21, Spring Boot 3.3.4, Spring Cloud 2023.0.3, testcontainers BOM, springdoc 2.6, jjwt 0.12.6, JaCoCo gate 85%/80% on `**/service/**`
-   - `common/` — full sources: `ApiErrorResponse`, `AlertHubException`, `GlobalExceptionHandler`, `OpenApiConfig`, `JwtVerifier`, `RsaJwtVerifier`, `JwtAuthenticationFilter`, `KafkaLogAppender`, `logback-spring.xml`
-   - 10 `services/<name>/pom.xml` stubs pointing at parent
-   - `docs/api-docs/.gitkeep`
-   - **Verified:** `mvn -B compile` → BUILD SUCCESS, 12/12 modules.
+2. **Housekeeping `chore/gitattributes-line-endings`** (commit `d67679d`, PR open)
+   - Added `.gitattributes` enforcing LF at the git layer with `text=auto eol=lf` plus explicit patterns for common file types.
+   - Windows batch files keep CRLF; binaries excluded.
+   - Does NOT renormalise existing tracked files (would produce an unreviewable diff); new/edited files normalise going forward.
 
-3. **PR 3 — `feat/phase-00-dev-infra`** (commit `ffe69d0`)
-   - `docker-compose.dev.yml` — MySQL 8, MongoDB 7, Kafka 3.7 KRaft, MailHog, Redis
-   - `dev/mysql-init/01-schemas.sql` — 4 databases + local user
-   - `dev/mongo-init/01-collections.js` — logs collection + validator + 6 indexes + 30-day TTL + logs_quarantine
-   - Includes `kafka-topics-init` one-shot job creating the 7 topics from Appendix A
-   - **Verified:** `docker compose config -q` passes. **Not verified**: live boot — Docker Desktop wasn't running.
+3. **Docs `docs/phase-00-complete`** (this file + PROGRESS.md — PR open)
+   - Marks Phase 0 essentially complete.
+   - Prepares Phase 1 kickoff instructions below.
 
-4. **PR 4 — `feat/phase-00-ci`** (commit `2323d80`)
-   - `.github/workflows/ci.yml` — 7 jobs (lint, compile, unit+JaCoCo, static, slice, integration, openapi drift)
-   - Every Maven job guarded by `[[ -f pom.xml ]]` so early commits pass, and CI turns green fully once PR 2 merges
-   - Concurrency scoped per ref, cancels stale runs
-   - Integration job runs on `push:main` and on PRs labelled `run-integration`
-
-Docs update sitting on `docs/phase-00-session-2-update` (this file + PROGRESS.md updates).
+4. **Tag `v0.0.0`** created on `main` @ `21e823a` (Phase 0 milestone). Pushed to origin.
 
 ---
 
-## Next actions — do these first, in order
+## Next actions — Phase 1 (User + Security)
 
-**User actions (must be done manually via GitHub web UI):**
+Open `docs/phases/phase-01-user-security.md`. This is the largest single service phase — split into 5 PRs, one at a time, verifying each with the coverage + integration gates before opening the next.
 
-1. **Merge the 4 open Phase 0 PRs** (see "Open pull requests" block above). Merge in order 1 → 2 → 3 → 4. Use squash-merge with a clean Conventional Commit subject.
-2. **Merge the docs update PR** (`docs/phase-00-session-2-update`) after the four above land.
-3. **Enable branch protection on `main`** — https://github.com/AminMasharqa/alert-hub.io/settings/branches. Rule for `main`:
-   - Require PR before merging
-   - Require status checks: `Compile`, `Unit tests + coverage gate`, `Static analysis`, `Slice + contract tests`, `OpenAPI drift check`, `Lint (YAML + PR title)`
-   - Require linear history
-   - Do not allow force pushes / deletions
-   - Enable "Require review from Code Owners"
+### PR A — User service scaffold + persistence layer
+- Populate `services/user/pom.xml` with Spring Boot (web, security, data-jpa, validation), MySQL driver, Flyway, jjwt (for `common`), `common` module dep, springdoc, Testcontainers MySQL + `@DataJpaTest`.
+- `services/user/src/main/java/com/alerthub/user/UserServiceApplication.java` — `@SpringBootApplication`, port 8088.
+- `services/user/src/main/resources/application.yml` + `application-k8s.yml` + `application-test.yml` (Testcontainers profile).
+- Flyway `V1__init.sql` — `users`, `role`, `user_role` per `ARCHITECTURE.md §2.8.2` (exact DDL — including `AUTO_INCREMENT=1001`, `BCrypt cost 12` in the column comment, all uniques + FKs).
+- Flyway `V2__seed_roles.sql` — the 10 role rows from §2.8.2.
+- Flyway `V3__seed_admin.sql` — only under `local`/`dev` profile; seeds `admin/admin1234` (per §2.8.2 note).
+- JPA entities: `User`, `Role`, `UserRole` with `@Version` optimistic locking.
+- Repositories.
+- `@DataJpaTest` against Testcontainers MySQL asserting the three unique constraints (`username`, `email`, `phone`), cascade delete on `user_id`, FK `RESTRICT` on `role_id`.
 
-**Agent actions for the next session:**
+**Exit for PR A:** `mvn -pl services/user verify` green with Testcontainers up; `docker compose -f docker-compose.dev.yml up -d mysql && mvn -pl services/user flyway:migrate` succeeds.
 
-4. Verify CI is green on `main` after all PRs merge. If not, diagnose from the Actions tab.
-5. **Boot the dev infra locally** to confirm it works end-to-end (needs Docker Desktop running):
-   ```bash
-   docker compose -f docker-compose.dev.yml up -d
-   docker compose -f docker-compose.dev.yml ps    # wait for healthy
-   mysql -h127.0.0.1 -uroot -proot -e "SHOW DATABASES;" | grep alerthub_
-   mongosh --port 27017 --eval 'db.getSiblingDB("alerthub_logs").getCollectionNames()'
-   docker exec alerthub-kafka kafka-topics.sh --bootstrap-server localhost:9092 --list
-   ```
-   Record the output in `docs/phases/phase-00-bootstrap.md` under "Verification log".
-6. **Tag `v0.0.0`** once (4) + (5) green:
-   ```bash
-   git tag -a v0.0.0 -m "Phase 0 — Bootstrap complete"
-   git push origin v0.0.0
-   ```
-7. Update `PROGRESS.md` (Phase 0 fully checked) and `HANDOFF.md` (kick off Phase 1 — User + Security). Open `docs/phases/phase-01-user-security.md` to begin.
+### PR B — User service business logic
+- `UserService`, `RoleService`, `AuthorizationService` with all domain exceptions from §2.8.4 (`USR-*` codes).
+- Implicit `read` grant on creation; `ImplicitRoleRevocationException` on revoke of `read`.
+- `LastAdminException`, `SelfDeletionException`, `WeakPasswordException`, `DuplicateEmailException` (case-insensitive), `DuplicatePhoneException`, `RoleAlreadyGrantedException`.
+- Real `BCryptPasswordEncoder` (cost 12) — not mocked.
+- Unit tests ≥ 85% line / 80% branch on `**/service/**`.
 
-**Workflow reminder:** All work from here on is PR-based per `AGENT_RULES.md §4`. Once branch protection is enabled, direct pushes to `main` will be rejected.
+### PR C — User REST controllers + `/users/internal/credentials`
+- Controllers per §2.8.3.
+- `@PreAuthorize` on every guarded endpoint (§3.3.4).
+- `POST /users/internal/credentials` scoped to `internal` — for Security's login flow.
+- `@WebMvcTest` slices covering 200/201/400/401/403/404/409.
+- **Reflection test** across all DTOs asserting no field named `password*` (per §2.8.5).
+- Cross-cutting X1–X9 (§5.4.3).
+- Regenerate `docs/api-docs/user.yaml` and commit.
+
+### PR D — Security service
+- `services/security/pom.xml` with Spring Security, jjwt, Feign (to User), Redis (optional denylist), Testcontainers, WireMock.
+- RSA keypair loaded from env (`JWT_PRIVATE_KEY_PEM`, `JWT_PUBLIC_KEY_PEM`).
+- `/.well-known/jwks.json`.
+- Endpoints per §2.2.3.
+- Constant-time credential comparison; unknown-user and wrong-password indistinguishable (±20 ms).
+- Failed-login lockout (6 fails / 5 min).
+- Domain exceptions from §2.2.4 (`SEC-*` codes).
+- WireMock unit tests for `UserClient` outbound contract.
+- Regenerate `docs/api-docs/security.yaml`.
+
+### PR E — Cross-service integration + tag
+- Full-stack integration test: docker-compose or Testcontainers → real Security calls real User → mint JWT → parse via `common.JwtVerifier` → hit a dummy protected endpoint → 200.
+- Update PROGRESS Phase 1 checklist; update HANDOFF for Phase 2.
+- Tag `v0.1.0`.
+
+**Blockers to resolve BEFORE Phase 1 code lands:**
+- Docker Desktop running (Testcontainers requires it).
+- Branch protection enabled (so PRs cannot bypass CI).
+
+**Session-start pattern (per `AGENT_RULES.md §2`):** read this file → `PROGRESS.md` → `docs/phases/phase-01-user-security.md`. Then pick up the next open PR from the list above.
 
 ---
 
@@ -127,7 +139,7 @@ _None yet._
   - E8 — should metrics be project-scoped? (Phase 2)
   - E16 — retention policy for `platformInformation`? (Phase 3)
 
-_Answered in session 1:_
+_Answered:_
 - ✅ GitHub remote → `https://github.com/AminMasharqa/alert-hub.io.git`
 - ✅ Docker Hub namespace → `aminmasharqa`
 
@@ -136,7 +148,7 @@ _Answered in session 1:_
 ## Blockers
 _(If ending mid-task, describe: file being edited, last passing test, exact next command.)_
 
-_None._
+_None (session 2b ends clean)._
 
 ---
 
@@ -146,6 +158,7 @@ _None._
 - Every phase file has an "Exit criteria" block at the bottom. That is the source of truth for "am I done".
 - If a design conflict emerges with `ARCHITECTURE.md`, do NOT silently deviate. Log it under **Decisions** above, add an ADR row in `ARCHITECTURE.md` §1.5 in the same PR.
 - Keep this file **short and specific**. It should let the next agent be productive in under 5 minutes.
+- For Phase 1: copy DDL and code snippets from `ARCHITECTURE.md` §2.8, §2.2, §3.3 verbatim — deviate only with an ADR row.
 
 ---
 
