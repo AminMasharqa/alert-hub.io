@@ -1,0 +1,94 @@
+# --- Build output ---
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+*.nar
+hs_err_pid*
+replay_pid*
+
+# --- Maven ---
+.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# --- Gradle (if ever used) ---
+.gradle/
+gradle-app.setting
+
+# --- IDE ---
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+.factorypath
+.springBeans
+.apt_generated/
+
+# --- OS ---
+.DS_Store
+Thumbs.db
+desktop.ini
+$RECYCLE.BIN/
+
+# --- Logs ---
+*.log
+logs/
+**/logs/
+
+# --- Secrets & env ---
+.env
+.env.*
+!.env.example
+*.pem
+!docs/**/*.pem.example
+credentials.json
+*.p12
+*.jks
+*.keystore
+k8s/*.secret.yaml
+k8s/**/*-secret.yaml
+
+# --- Generated ---
+generated/
+generated-sources/
+**/generated-sources/
+**/generated-test-sources/
+
+# --- Test / coverage ---
+.jacoco/
+jacoco.exec
+coverage/
+*.lcov
+
+# --- Docker / K8s local state ---
+.docker/
+.kube/config.local
+
+# --- Python (fixture generator) ---
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# --- Local data / fixtures (don't commit generated fixture volumes) ---
+/data/
+!/data/.gitkeep
+
+# --- Temporary ---
+tmp/
+temp/
+*.tmp
+*.bak

@@ -1,0 +1,23 @@
+# CODEOWNERS — reviewers required for the paths listed.
+# Format: <path pattern>  <@user or @org/team>
+# Docs: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-security/customizing-your-repository/about-code-owners
+
+# --- Default owner for everything ---
+*                       @AminMasharqa
+
+# --- Authoritative documents (design + process) ---
+/ARCHITECTURE.md        @AminMasharqa
+/AGENT_RULES.md         @AminMasharqa
+/ROADMAP.md             @AminMasharqa
+/CONTRIBUTING.md        @AminMasharqa
+/LICENSE                @AminMasharqa
+/CODEOWNERS             @AminMasharqa
+
+# --- Deployment surface ---
+/k8s/**                 @AminMasharqa
+/.github/workflows/**   @AminMasharqa
+/Dockerfile             @AminMasharqa
+/docker-compose*.yml    @AminMasharqa
+
+# --- Shared library ---
+/common/**              @AminMasharqa
