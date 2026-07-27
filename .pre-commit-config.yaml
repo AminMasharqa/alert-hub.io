@@ -1,0 +1,62 @@
+# Pre-commit hooks for Alert Hub.
+# Install:   pip install pre-commit && pre-commit install
+# Run all:   pre-commit run --all-files
+# See AGENT_RULES.md §7 for the rationale.
+
+default_language_version:
+  python: python3
+
+repos:
+
+  # --- Basic hygiene ---
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.6.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: ^(.*\.md)$   # markdown may use trailing spaces for line breaks
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+        args: [--allow-multiple-documents]
+      - id: check-json
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+      - id: check-merge-conflict
+      - id: check-case-conflict
+
+  # --- Secret scanning ---
+  # Blocks accidental commits of credentials, tokens, private keys.
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.5.0
+    hooks:
+      - id: detect-secrets
+        args: [--baseline, .secrets.baseline]
+        exclude: ^(ARCHITECTURE\.md|docs/phases/.*\.md|k8s/02-secrets\.template\.yaml)$
+
+  # --- Conventional Commits ---
+  - repo: https://github.com/compilerla/conventional-pre-commit
+    rev: v3.4.0
+    hooks:
+      - id: conventional-pre-commit
+        stages: [commit-msg]
+        args: [feat, fix, docs, test, refactor, chore, build, ci, perf, style]
+
+  # --- Dockerfile linting (when we add Dockerfiles in Phase 9) ---
+  - repo: https://github.com/hadolint/hadolint
+    rev: v2.13.0-beta
+    hooks:
+      - id: hadolint-docker
+        files: (^|/)Dockerfile(\..+)?$
+
+  # --- YAML linting (K8s manifests, docker-compose) ---
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.35.1
+    hooks:
+      - id: yamllint
+        args: [-d, "{extends: default, rules: {line-length: {max: 200}, indentation: {spaces: 2}, comments: {min-spaces-from-content: 1}}}"]
+
+# --- Java (Maven-driven) hooks are wired in Phase 0 PR 2 once the parent POM exists ---
+# When available, add a local repo entry running:
+#   mvn -B -pl <changed-module> -am compile
+#   mvn -B -pl <changed-module> checkstyle:check
