@@ -9,12 +9,25 @@
 
 | Field | Value |
 |---|---|
-| Date of last update | 2026-07-27 |
-| Active phase | **Phase 0 — Bootstrap** (in progress — 1 of ~8 items done) |
-| Active branch | `main` (initial commit pushed to `origin/main`) |
+| Date of last update | 2026-07-27 (end of session 2) |
+| Active phase | **Phase 0 — Bootstrap** (in progress — 4 PRs open, awaiting merge) |
+| Active branch | `main` at `c738608`; four `feat/phase-00-*` branches pushed to origin |
 | Latest tag | none |
-| Last green build | n/a (no Maven build yet) |
+| Last green build | `mvn -B compile` — 12/12 modules SUCCESS (verified locally session 2, in `feat/phase-00-maven-scaffolding`) |
 | Blockers | none |
+
+## Open pull requests (awaiting user action)
+
+Open these in order and merge — each is self-contained:
+
+1. https://github.com/AminMasharqa/alert-hub.io/pull/new/feat/phase-00-github-templates — PR/issue templates + pre-commit config
+2. https://github.com/AminMasharqa/alert-hub.io/pull/new/feat/phase-00-maven-scaffolding — parent POM + `common` + 10 service stubs (compiles clean)
+3. https://github.com/AminMasharqa/alert-hub.io/pull/new/feat/phase-00-dev-infra — docker-compose.dev.yml + MySQL/Mongo init
+4. https://github.com/AminMasharqa/alert-hub.io/pull/new/feat/phase-00-ci — GitHub Actions workflow (bootstrap-friendly guards)
+
+Also open the small docs update PR after the above are merged:
+
+5. `docs/phase-00-session-2-update` (this session's PROGRESS + HANDOFF updates)
 
 ## Project coordinates
 
@@ -30,43 +43,72 @@
 
 ## Last session — what was done
 
-**Session 1 — 2026-07-27 (planning + repo bootstrap)**
+**Session 2 — 2026-07-27 (Phase 0 continued: templates + Maven + infra + CI)**
 
-- Read `ARCHITECTURE.md` in full.
-- Created development tracking scaffolding: `AGENT_RULES.md`, `ROADMAP.md`, `PROGRESS.md`, `HANDOFF.md`, `docs/phases/README.md` + 11 phase specs.
-- Confirmed project coordinates (GitHub: `AminMasharqa/alert-hub.io`, Docker Hub: `aminmasharqa`).
-- Started Phase 0:
-  - Created repo hygiene files: `.gitignore`, `.editorconfig`, `LICENSE` (MIT, © 2026 Amin Masharqa — swap freely), `README.md`, `CONTRIBUTING.md`, `CODEOWNERS`.
-  - `git init -b main`, staged 23 files, committed as `226ac44` (`chore: initial repo scaffolding — architecture, plan, rules`).
-  - Added remote `origin` → `https://github.com/AminMasharqa/alert-hub.io.git`.
-  - Pushed: `main` set up to track `origin/main`. ✅
+Split the remaining Phase 0 work into 4 PR branches. All pushed; all await user merge.
 
-Working tree clean. No Maven build yet (Phase 0 continues).
+1. **PR 1 — `feat/phase-00-github-templates`** (commit `924d7e1`)
+   - `.github/PULL_REQUEST_TEMPLATE.md` (enforces DoD from AGENT_RULES.md)
+   - `.github/ISSUE_TEMPLATE/{bug_report,feature_request,config}.md`
+   - `.pre-commit-config.yaml` — detect-secrets, whitespace, Conventional Commits, hadolint, yamllint
+
+2. **PR 2 — `feat/phase-00-maven-scaffolding`** (commit `285363d`)
+   - Parent `pom.xml` — Java 21, Spring Boot 3.3.4, Spring Cloud 2023.0.3, testcontainers BOM, springdoc 2.6, jjwt 0.12.6, JaCoCo gate 85%/80% on `**/service/**`
+   - `common/` — full sources: `ApiErrorResponse`, `AlertHubException`, `GlobalExceptionHandler`, `OpenApiConfig`, `JwtVerifier`, `RsaJwtVerifier`, `JwtAuthenticationFilter`, `KafkaLogAppender`, `logback-spring.xml`
+   - 10 `services/<name>/pom.xml` stubs pointing at parent
+   - `docs/api-docs/.gitkeep`
+   - **Verified:** `mvn -B compile` → BUILD SUCCESS, 12/12 modules.
+
+3. **PR 3 — `feat/phase-00-dev-infra`** (commit `ffe69d0`)
+   - `docker-compose.dev.yml` — MySQL 8, MongoDB 7, Kafka 3.7 KRaft, MailHog, Redis
+   - `dev/mysql-init/01-schemas.sql` — 4 databases + local user
+   - `dev/mongo-init/01-collections.js` — logs collection + validator + 6 indexes + 30-day TTL + logs_quarantine
+   - Includes `kafka-topics-init` one-shot job creating the 7 topics from Appendix A
+   - **Verified:** `docker compose config -q` passes. **Not verified**: live boot — Docker Desktop wasn't running.
+
+4. **PR 4 — `feat/phase-00-ci`** (commit `2323d80`)
+   - `.github/workflows/ci.yml` — 7 jobs (lint, compile, unit+JaCoCo, static, slice, integration, openapi drift)
+   - Every Maven job guarded by `[[ -f pom.xml ]]` so early commits pass, and CI turns green fully once PR 2 merges
+   - Concurrency scoped per ref, cancels stale runs
+   - Integration job runs on `push:main` and on PRs labelled `run-integration`
+
+Docs update sitting on `docs/phase-00-session-2-update` (this file + PROGRESS.md updates).
 
 ---
 
 ## Next actions — do these first, in order
 
-Continue Phase 0. Open `docs/phases/phase-00-bootstrap.md` and pick up at step 0.2.
+**User actions (must be done manually via GitHub web UI):**
 
-1. **Enable branch protection on GitHub (manual, one-time — user action).**
-   - Go to `https://github.com/AminMasharqa/alert-hub.io/settings/branches`.
-   - Add rule for `main`: require PR before merging, require status checks (add CI checks once workflow exists in step 5), require linear history, do not allow force pushes / deletions.
-   - `CODEOWNERS` is already in the repo; enable "Require review from Code Owners".
-2. **Parent `pom.xml`** (Phase 0.2) — multi-module, `<packaging>pom</packaging>`, Java 21 enforcer, Spring Boot 3.3.x BOM, Spring Cloud 2023.0.x BOM, springdoc 2.6.0, Testcontainers BOM, JaCoCo with 85%/80% gate on `**/service/**`, Checkstyle + SpotBugs.
-3. **`common/` module** (Phase 0.3) — copy classes verbatim from `ARCHITECTURE.md`:
-   - §5.3: `ApiErrorResponse`, `AlertHubException`, `GlobalExceptionHandler`
-   - §5.1: `OpenApiConfig`
-   - §3.3.4: `JwtAuthenticationFilter` + a `JwtVerifier` interface
-   - §4.3.4: `KafkaLogAppender`
-   - §4.3.3: `logback-spring.xml`
-4. **`docker-compose.dev.yml`** (Phase 0.4) — MySQL 8.0 (creates the four `alerthub_*` databases), MongoDB 7.0, Kafka 3.7 (KRaft, single node), MailHog.
-5. **CI workflow** `.github/workflows/ci.yml` (Phase 0.5) — jobs: compile, unit, static (Checkstyle+SpotBugs+OWASP dep-check), slice+contract, integration, openapi-drift.
-6. **Pre-commit** `.pre-commit-config.yaml` (Phase 0.6) — detect-secrets, whitespace hooks, Checkstyle fast subset.
-7. **Service stubs** — 10 empty `services/<name>/pom.xml` modules so the parent build resolves.
-8. **Tag** `v0.0.0` once CI is green on `main` (Phase 0.8).
+1. **Merge the 4 open Phase 0 PRs** (see "Open pull requests" block above). Merge in order 1 → 2 → 3 → 4. Use squash-merge with a clean Conventional Commit subject.
+2. **Merge the docs update PR** (`docs/phase-00-session-2-update`) after the four above land.
+3. **Enable branch protection on `main`** — https://github.com/AminMasharqa/alert-hub.io/settings/branches. Rule for `main`:
+   - Require PR before merging
+   - Require status checks: `Compile`, `Unit tests + coverage gate`, `Static analysis`, `Slice + contract tests`, `OpenAPI drift check`, `Lint (YAML + PR title)`
+   - Require linear history
+   - Do not allow force pushes / deletions
+   - Enable "Require review from Code Owners"
 
-**Workflow reminder:** for each of the above, work on a `feat/phase-00-<slug>` branch and open a PR back into `main`. First commit already went direct to `main` only because there was no repo yet — from now on everything is PR-based per `AGENT_RULES.md §4`.
+**Agent actions for the next session:**
+
+4. Verify CI is green on `main` after all PRs merge. If not, diagnose from the Actions tab.
+5. **Boot the dev infra locally** to confirm it works end-to-end (needs Docker Desktop running):
+   ```bash
+   docker compose -f docker-compose.dev.yml up -d
+   docker compose -f docker-compose.dev.yml ps    # wait for healthy
+   mysql -h127.0.0.1 -uroot -proot -e "SHOW DATABASES;" | grep alerthub_
+   mongosh --port 27017 --eval 'db.getSiblingDB("alerthub_logs").getCollectionNames()'
+   docker exec alerthub-kafka kafka-topics.sh --bootstrap-server localhost:9092 --list
+   ```
+   Record the output in `docs/phases/phase-00-bootstrap.md` under "Verification log".
+6. **Tag `v0.0.0`** once (4) + (5) green:
+   ```bash
+   git tag -a v0.0.0 -m "Phase 0 — Bootstrap complete"
+   git push origin v0.0.0
+   ```
+7. Update `PROGRESS.md` (Phase 0 fully checked) and `HANDOFF.md` (kick off Phase 1 — User + Security). Open `docs/phases/phase-01-user-security.md` to begin.
+
+**Workflow reminder:** All work from here on is PR-based per `AGENT_RULES.md §4`. Once branch protection is enabled, direct pushes to `main` will be rejected.
 
 ---
 
