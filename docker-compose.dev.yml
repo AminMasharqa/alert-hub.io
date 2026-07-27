@@ -1,0 +1,177 @@
+# docker-compose.dev.yml — Alert Hub local infrastructure only.
+#
+# Brings up MySQL, MongoDB, Kafka (KRaft single-node), MailHog, and Redis.
+# Application services run on the host via `mvn spring-boot:run` and connect
+# to these containers over the mapped ports.
+#
+# Usage:
+#   docker compose -f docker-compose.dev.yml up -d
+#   docker compose -f docker-compose.dev.yml logs -f
+#   docker compose -f docker-compose.dev.yml down          # keep volumes
+#   docker compose -f docker-compose.dev.yml down -v       # nuke volumes
+#
+# Ports (host → container):
+#   MySQL      3306
+#   MongoDB    27017
+#   Kafka      9092  (external), 9093 (controller, internal)
+#   MailHog    1025 (SMTP), 8025 (web UI at http://localhost:8025)
+#   Redis      6379
+
+name: alerthub-dev
+
+services:
+
+  # -----------------------------------------------------------------------
+  # MySQL 8 — hosts four schemas (alerthub_platform | _action | _metric | _user).
+  # DDL comes from each service's Flyway migrations at boot; this container
+  # only creates the empty databases + dev user.
+  # -----------------------------------------------------------------------
+  mysql:
+    image: mysql:8.0
+    container_name: alerthub-mysql
+    restart: unless-stopped
+    command:
+      - --default-authentication-plugin=mysql_native_password
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --explicit_defaults_for_timestamp=1
+    environment:
+      MYSQL_ROOT_PASSWORD: "root"            # dev only — see AGENT_RULES.md §7
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./dev/mysql-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+
+  # -----------------------------------------------------------------------
+  # MongoDB 7 — target for the Logger service (alerthub_logs.logs).
+  # Init script creates the collection validator, indexes, and TTL.
+  # -----------------------------------------------------------------------
+  mongodb:
+    image: mongo:7.0
+    container_name: alerthub-mongo
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+      - ./dev/mongo-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "echo 'db.adminCommand({ ping: 1 }).ok' | mongosh --quiet"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # -----------------------------------------------------------------------
+  # Kafka 3.7 KRaft (single-node, no Zookeeper).
+  # Two listeners: PLAINTEXT on 9092 for host access, CONTROLLER on 9093.
+  # -----------------------------------------------------------------------
+  kafka:
+    image: bitnami/kafka:3.7
+    container_name: alerthub-kafka
+    restart: unless-stopped
+    ports:
+      - "9092:9092"
+    environment:
+      # KRaft mode
+      KAFKA_ENABLE_KRAFT: "yes"
+      KAFKA_CFG_PROCESS_ROLES: "broker,controller"
+      KAFKA_CFG_NODE_ID: "1"
+      KAFKA_CFG_CONTROLLER_QUORUM_VOTERS: "1@kafka:9093"
+      KAFKA_KRAFT_CLUSTER_ID: "alerthub-dev-cluster-01"
+
+      # Listeners
+      KAFKA_CFG_LISTENERS: "PLAINTEXT://:9092,CONTROLLER://:9093"
+      KAFKA_CFG_ADVERTISED_LISTENERS: "PLAINTEXT://localhost:9092"
+      KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP: "PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT"
+      KAFKA_CFG_INTER_BROKER_LISTENER_NAME: "PLAINTEXT"
+      KAFKA_CFG_CONTROLLER_LISTENER_NAMES: "CONTROLLER"
+
+      # Single-node dev tuning
+      KAFKA_CFG_OFFSETS_TOPIC_REPLICATION_FACTOR: "1"
+      KAFKA_CFG_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: "1"
+      KAFKA_CFG_TRANSACTION_STATE_LOG_MIN_ISR: "1"
+      KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE: "false"    # topics created by bootstrap job in K8s
+
+      ALLOW_PLAINTEXT_LISTENER: "yes"
+    volumes:
+      - kafka-data:/bitnami/kafka
+    healthcheck:
+      test: ["CMD-SHELL", "kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
+  # -----------------------------------------------------------------------
+  # Bootstrap job: create the Kafka topics per Appendix A.
+  # Runs once, then exits.
+  # -----------------------------------------------------------------------
+  kafka-topics-init:
+    image: bitnami/kafka:3.7
+    container_name: alerthub-kafka-topics-init
+    depends_on:
+      kafka:
+        condition: service_healthy
+    restart: "no"
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        set -euo pipefail
+        BROKER="kafka:9092"
+        create() {
+          kafka-topics.sh --bootstrap-server "$$BROKER" --create --if-not-exists \
+            --topic "$$1" --partitions "$$2" --replication-factor 1 \
+            --config retention.ms="$$3"
+        }
+        create alerthub.jobs                    6 604800000
+        create alerthub.notifications.email     3 604800000
+        create alerthub.notifications.sms       3 604800000
+        create alerthub.logs                    3 2592000000
+        create alerthub.jobs.DLT                1 2592000000
+        create alerthub.notifications.email.DLT 1 2592000000
+        create alerthub.notifications.sms.DLT   1 2592000000
+        kafka-topics.sh --bootstrap-server "$$BROKER" --list
+
+  # -----------------------------------------------------------------------
+  # MailHog — captures SMTP for Sender Email in dev. Web UI at :8025.
+  # -----------------------------------------------------------------------
+  mailhog:
+    image: mailhog/mailhog:v1.0.1
+    container_name: alerthub-mailhog
+    restart: unless-stopped
+    ports:
+      - "1025:1025"       # SMTP
+      - "8025:8025"       # Web UI
+
+  # -----------------------------------------------------------------------
+  # Redis — optional L2 idempotency cache for the senders (per §2.6.2),
+  # and jwt denylist for Security (per §2.2.2). Optional in dev but always on
+  # here so behaviour matches k8s.
+  # -----------------------------------------------------------------------
+  redis:
+    image: redis:7.4-alpine
+    container_name: alerthub-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  mysql-data:
+  mongo-data:
+  kafka-data:
+  redis-data:
