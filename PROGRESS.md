@@ -3,9 +3,9 @@
 > **Update this file at the end of every session.** Check off completed items, add new ones as you discover them.
 > Companion docs: `ROADMAP.md` (plan), `HANDOFF.md` (session context), `AGENT_RULES.md` (rules).
 
-**Current phase:** `Phase 0 — Bootstrap` (in progress)
+**Current phase:** `Phase 0 — Bootstrap` (in progress — 4 PRs open, awaiting merge)
 **Current tag on `main`:** none
-**Last updated:** 2026-07-27 (repo bootstrap done, initial commit `226ac44` pushed to `origin/main`)
+**Last updated:** 2026-07-27 (session 2 — Maven scaffolding + dev infra + CI pushed as 4 PRs)
 
 ---
 
@@ -32,16 +32,23 @@ _See `docs/phases/phase-00-bootstrap.md`._
 - [x] `git init`, `main` branch created, initial `.gitignore` + `LICENSE` + `README.md` (commit `226ac44`)
 - [x] Remote created on GitHub, `main` pushed (`origin/main` tracking)
 - [x] `CODEOWNERS`, `CONTRIBUTING.md`, `.editorconfig`
-- [ ] Branch protection on `main` (require PR, require green CI, no direct push) — manual, via GitHub UI
-- [ ] PR template + issue templates (`.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/*`)
-- [ ] pre-commit config (`detect-secrets`, whitespace, checkstyle)
-- [ ] Parent Maven POM (`pom.xml`) with modules stub + BOM (Spring Boot 3.3.x, Spring Cloud 2023.0.x)
-- [ ] `common` module: `ApiErrorResponse`, `AlertHubException`, `GlobalExceptionHandler`, `OpenApiConfig`, `JwtAuthenticationFilter`, `JwtVerifier`, `KafkaLogAppender`, shared DTOs
-- [ ] `services/` folder skeleton with 10 subdirectories (empty for now)
-- [ ] `docker-compose.dev.yml` for local infra (MySQL, MongoDB, Kafka KRaft, MailHog)
-- [ ] GitHub Actions workflows (`ci.yml`) covering stages 1–6 of §5.4.4
-- [ ] `docs/api-docs/` folder created for committed OpenAPI YAMLs
+- [ ] Branch protection on `main` (require PR, require green CI, no direct push) — **manual, via GitHub UI** — see HANDOFF
+- [x] PR template + issue templates (`.github/PULL_REQUEST_TEMPLATE.md`, `.github/ISSUE_TEMPLATE/*`) — PR #1 `feat/phase-00-github-templates`
+- [x] pre-commit config (`detect-secrets`, whitespace, Conventional Commits, hadolint, yamllint) — PR #1
+- [x] Parent Maven POM (`pom.xml`) with modules + BOMs (Spring Boot 3.3.4, Spring Cloud 2023.0.3) — PR #2 `feat/phase-00-maven-scaffolding`
+- [x] `common` module: `ApiErrorResponse`, `AlertHubException`, `GlobalExceptionHandler`, `OpenApiConfig`, `JwtAuthenticationFilter`, `JwtVerifier`, `RsaJwtVerifier`, `KafkaLogAppender`, `logback-spring.xml` — PR #2
+- [x] `services/` skeleton with 10 stub POMs — PR #2
+- [x] `docker-compose.dev.yml` for local infra (MySQL, MongoDB, Kafka KRaft, MailHog, Redis) + `dev/mysql-init/`, `dev/mongo-init/` — PR #3 `feat/phase-00-dev-infra`
+- [x] GitHub Actions workflows (`ci.yml`) covering stages 1–7 (compile, unit+JaCoCo, static, slice, integration, openapi drift, lint) — PR #4 `feat/phase-00-ci`
+- [x] `docs/api-docs/` folder created for committed OpenAPI YAMLs — PR #2
+- [ ] All 4 Phase 0 PRs merged to `main`
+- [ ] CI green on `main` (green run after PR merges resolve the `hashFiles('pom.xml')` guards)
 - [ ] Tag `v0.0.0` created
+
+**Verified this session:**
+- `mvn -B compile` — BUILD SUCCESS across all 12 modules (parent + common + 10 stubs).
+- `docker compose -f docker-compose.dev.yml config -q` — valid syntax.
+- **Not verified**: live docker-compose boot (Docker Desktop was not running during session 2).
 
 Exit gate: `mvn -B verify` passes on an empty parent build, `docker compose -f docker-compose.dev.yml up` starts all infra healthy, CI green on `main`.
 
